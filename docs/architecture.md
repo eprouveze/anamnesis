@@ -63,6 +63,12 @@ changes the key: `ontology_audit` then counts the link as unresolved, and
 WHERE resolution_status = 'unresolved'` lists the rows to repair. `ontology_impact` answers "what depends on / breaks if X";
 `ontology_audit` reports unresolved links, contradictions and unverified claims.
 
+`tools/ontology_gate.py` (and the read-only `ontology_check` MCP tool) builds a
+pre-execution gate over the same `ontology_nodes` table: shell hooks and pre-flight
+checks verify target entity status (`active` vs `retired` / `deprecated`) in
+sub-millisecond local SQLite reads, returning structured repair hints pointing to any
+`replaced_by` target and failing open cleanly if the replica DB is not built yet.
+
 ## Latency & consistency
 
 Reads are local and fast. Write→recallable is roughly *commit + CI + replica-pull* (minutes),

@@ -89,6 +89,7 @@ from starlette.responses import JSONResponse  # noqa: E402
 
 import anamnesis_ontology as ontology  # noqa: E402
 import anamnesis_validity as validity  # noqa: E402
+import ontology_gate  # noqa: E402
 import recall as recall_core  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -112,7 +113,7 @@ START_TIME = time.time()
 READ_TOOLS = frozenset({
     "brief", "recall", "recall_precedent", "synthesize", "trace", "get_mistakes", "get_topic",
     "get_decisions", "get_recent", "session_context", "list_files", "read_file", "get_capabilities",
-    "ontology_audit", "ontology_impact", "health",
+    "ontology_audit", "ontology_check", "ontology_impact", "health",
 })
 WRITE_TOOLS = frozenset({"store_memory", "store_decision"})
 
@@ -1174,6 +1175,30 @@ def trace(chunk_id: int | str, direction: str = "both", max_hops: int = 3) -> di
                 "edges": edges, "stopped_reason": stopped, **index_freshness()}
     finally:
         conn.close()
+
+
+@mcp.tool
+def ontology_check(target: str, node_kind: str = "") -> dict:
+    """Fast pre-execution check of an entity's lifecycle state in ontology_nodes.
+
+    Args:
+      target:    entity ID, canonical name, or alias (e.g. 'host/worker-02', 'legacy-worker-01').
+      node_kind: optional node_kind filter (e.g. 'host', 'service').
+    """
+    start = time.time()
+    if not DB_PATH.exists():
+        return {"error": _NO_INDEX}
+    conn = get_db()
+    try:
+        res = ontology_gate.check_entity_state(
+            conn,
+            target=target,
+            node_kind=node_kind or None,
+        )
+    finally:
+        conn.close()
+    audit_log("ontology_check", f"{target}:{node_kind}", 1, (time.time() - start) * 1000)
+    return {**res, **index_freshness()}
 
 
 @mcp.tool

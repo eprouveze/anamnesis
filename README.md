@@ -44,8 +44,9 @@ point `ANAMNESIS_SOURCES` at it.
 |---|---|
 | `tools/index.py` | indexer: sources config → chunk → embed (Gemini, local sentence-transformers, or mock) → `memory.db`; spend caps, retry/backoff, partial-embed degrade, chat-export import |
 | `tools/recall.py` | retrieval core (FTS5 candidates → embedding rerank, keyword fallback) + CLI |
-| `tools/mcp_server.py` | MCP server (stdio or streamable HTTP): 18 tools, hashed per-client tokens, optional OAuth |
+| `tools/mcp_server.py` | MCP server (stdio or streamable HTTP): 19 tools, hashed per-client tokens, optional OAuth |
 | `tools/anamnesis_ontology.py` | registry compiler → `ontology_nodes/claims/evidence`; impact & audit queries; stable link coordinates |
+| `tools/ontology_gate.py` | sub-millisecond pre-execution entity-state check over `ontology_nodes` for hooks & CLI |
 | `tools/anamnesis_dict.py` | loads `data/dictionary.json` (projects, node kinds, predicates, store weights, registries) |
 | `tools/anamnesis_validity.py` | link-validity / supersession schema used by recall |
 | `tools/anamnesis_redact.py` | shared secret-redaction patterns for imported text |
@@ -83,7 +84,21 @@ claude mcp add --transport http anamnesis https://memory.example.com/mcp \
 Tools: `brief`, `recall`, `recall_precedent`, `store_memory`, `store_decision`,
 `synthesize`, `trace`, `get_mistakes`, `get_topic`, `get_decisions`, `get_recent`,
 `session_context`, `list_files`, `read_file`, `get_capabilities`, `ontology_audit`,
-`ontology_impact`, `health`.
+`ontology_check`, `ontology_impact`, `health`.
+
+## Pre-Execution Entity-State Gating
+
+Because `ontology_nodes` lives in the local SQLite replica, hooks and pre-flight scripts
+can query entity lifecycle status in a fraction of a millisecond before executing commands:
+
+```bash
+python tools/ontology_gate.py --text "ssh legacy-worker-01 uptime"
+# [RULE ONTOLOGY-ENTITY-STATUS] Blocked: 'legacy-worker-01' (host, id=host/legacy-worker-01) has status 'retired'. Fix: Use active replacement 'worker-02' instead of 'legacy-worker-01'.
+```
+
+Lookups match `node_id`, `canonical_name`, or `aliases_json`, resolve active
+`replaced_by` / `superseded_by` metadata when available, and fail open when the index DB
+is absent. The read-only `ontology_check` MCP tool exposes the same check over MCP.
 
 ## Security model
 
