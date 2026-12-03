@@ -27,7 +27,7 @@ from starlette.testclient import TestClient  # noqa: E402
 EXPECTED_TOOLS = {
     "brief", "recall", "recall_precedent", "store_memory", "store_decision", "synthesize", "trace",
     "get_mistakes", "get_topic", "get_decisions", "get_recent", "session_context", "list_files",
-    "read_file", "get_capabilities", "ontology_audit", "ontology_impact", "health",
+    "read_file", "get_capabilities", "ontology_audit", "ontology_check", "ontology_impact", "health",
 }
 
 MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
